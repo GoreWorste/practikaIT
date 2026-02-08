@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="description" content="Отчёт по анализу данных и прогнозированию цен автомобилей (UCI/Plotly), EDA, линейная регрессия, метрики R², RMSE, MAE.">
+<title>Отчёт: прогнозирование стоимости автомобилей</title>
+<style>
+:root {
+  --bg: #f8f9fa;
+  --surface: #ffffff;
+  --border: #e2e6ea;
+  --text: #212529;
+  --text-muted: #6c757d;
+  --primary: #2c3e50;
+  --accent: #1a5276;
+  --accent-light: #2874a6;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --radius: 6px;
+  --font-ui: Arial, Helvetica, 'Helvetica Neue', sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.page-header {
+  background: linear-gradient(135deg, var(--primary) 0%, #34495e 100%);
+  color: #fff;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+.page-header h1 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.page-header .subtitle {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+.page-header .meta {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.main {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+.section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+}
+.section:first-of-type { margin-top: 0; }
+.section h2 {
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--accent);
+  border-bottom: 2px solid var(--border);
+}
+.section p { margin: 0.5rem 0 1rem 0; }
+.section p:last-child { margin-bottom: 0; }
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.report-table thead th {
+  background: var(--primary);
+  color: #fff;
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+}
+.report-table tbody tr:nth-child(even) { background: #f8f9fa; }
+.report-table tbody tr:hover { background: #eef1f3; }
+.report-table td, .report-table th { padding: 0.6rem 0.75rem; border: none; }
+.report-table td { border-top: 1px solid var(--border); }
+.report-table.stats-table { font-size: 0.8rem; }
+.report-table.stats-table td, .report-table.stats-table th { padding: 0.5rem 0.6rem; }
+figure.figure {
+  margin: 1.5rem 0;
+  padding: 0;
+}
+figure.figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+figure.figure figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+code { background: #eef1f3; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+.page-footer {
+  margin-top: 2rem;
+  padding: 1rem 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<header class="page-header">
+  <h1>Отчёт о выполнении работы</h1>
+  <p class="subtitle">Прогнозирование стоимости автомобилей на основе характеристик</p>
+  <p class="meta">Дата формирования: 08.02.2026</p>
+</header>
+<main class="main">
+
+<div class="section">
+<h2>1. Описание набора данных и первичный анализ</h2>
+<p><strong>Источник:</strong> https://raw.githubusercontent.com/plotly/datasets/master/imports-85.csv</p>
+<p>Размер данных: <strong>205</strong> строк, <strong>26</strong> столбцов.</p>
+<p><strong>Пропущенные значения по столбцам:</strong></p><table class="report-table"><thead><tr><th>Столбец</th><th>Пропусков</th></tr></thead><tbody><tr><td>symboling</td><td>0</td></tr><tr><td>normalized-losses</td><td>41</td></tr><tr><td>make</td><td>0</td></tr><tr><td>fuel-type</td><td>0</td></tr><tr><td>aspiration</td><td>0</td></tr><tr><td>num-of-doors</td><td>2</td></tr><tr><td>body-style</td><td>0</td></tr><tr><td>drive-wheels</td><td>0</td></tr><tr><td>engine-location</td><td>0</td></tr><tr><td>wheel-base</td><td>0</td></tr><tr><td>length</td><td>0</td></tr><tr><td>width</td><td>0</td></tr><tr><td>height</td><td>0</td></tr><tr><td>curb-weight</td><td>0</td></tr><tr><td>engine-type</td><td>0</td></tr><tr><td>num-of-cylinders</td><td>0</td></tr><tr><td>engine-size</td><td>0</td></tr><tr><td>fuel-system</td><td>0</td></tr><tr><td>bore</td><td>4</td></tr><tr><td>stroke</td><td>4</td></tr><tr><td>compression-ratio</td><td>0</td></tr><tr><td>horsepower</td><td>2</td></tr><tr><td>peak-rpm</td><td>2</td></tr><tr><td>city-mpg</td><td>0</td></tr><tr><td>highway-mpg</td><td>0</td></tr><tr><td>price</td><td>4</td></tr></tbody></table>
+<p><strong>Статистика числовых переменных (Pandas describe):</strong></p>
+<table border="1" class="dataframe report-table stats-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>symboling</th>
+      <th>normalized-losses</th>
+      <th>wheel-base</th>
+      <th>length</th>
+      <th>width</th>
+      <th>height</th>
+      <th>curb-weight</th>
+      <th>num-of-cylinders</th>
+      <th>engine-size</th>
+      <th>bore</th>
+      <th>stroke</th>
+      <th>compression-ratio</th>
+      <th>horsepower</th>
+      <th>peak-rpm</th>
+      <th>city-mpg</th>
+      <th>highway-mpg</th>
+      <th>price</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>205.00</td>
+      <td>164.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>201.00</td>
+      <td>201.00</td>
+      <td>205.00</td>
+      <td>203.00</td>
+      <td>203.00</td>
+      <td>205.00</td>
+      <td>205.00</td>
+      <td>201.00</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>0.83</td>
+      <td>122.00</td>
+      <td>98.76</td>
+      <td>174.05</td>
+      <td>65.91</td>
+      <td>53.72</td>
+      <td>2555.57</td>
+      <td>4.38</td>
+      <td>126.91</td>
+      <td>3.33</td>
+      <td>3.26</td>
+      <td>10.14</td>
+      <td>104.26</td>
+      <td>5125.37</td>
+      <td>25.22</td>
+      <td>30.75</td>
+      <td>13207.13</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>1.25</td>
+      <td>35.44</td>
+      <td>6.02</td>
+      <td>12.34</td>
+      <td>2.15</td>
+      <td>2.44</td>
+      <td>520.68</td>
+      <td>1.08</td>
+      <td>41.64</td>
+      <td>0.27</td>
+      <td>0.32</td>
+      <td>3.97</td>
+      <td>39.71</td>
+      <td>479.33</td>
+      <td>6.54</td>
+      <td>6.89</td>
+      <td>7947.07</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>-2.00</td>
+      <td>65.00</td>
+      <td>86.60</td>
+      <td>141.10</td>
+      <td>60.30</td>
+      <td>47.80</td>
+      <td>1488.00</td>
+      <td>2.00</td>
+      <td>61.00</td>
+      <td>2.54</td>
+      <td>2.07</td>
+      <td>7.00</td>
+      <td>48.00</td>
+      <td>4150.00</td>
+      <td>13.00</td>
+      <td>16.00</td>
+      <td>5118.00</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>0.00</td>
+      <td>94.00</td>
+      <td>94.50</td>
+      <td>166.30</td>
+      <td>64.10</td>
+      <td>52.00</td>
+      <td>2145.00</td>
+      <td>4.00</td>
+      <td>97.00</td>
+      <td>3.15</td>
+      <td>3.11</td>
+      <td>8.60</td>
+      <td>70.00</td>
+      <td>4800.00</td>
+      <td>19.00</td>
+      <td>25.00</td>
+      <td>7775.00</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>1.00</td>
+      <td>115.00</td>
+      <td>97.00</td>
+      <td>173.20</td>
+      <td>65.50</td>
+      <td>54.10</td>
+      <td>2414.00</td>
+      <td>4.00</td>
+      <td>120.00</td>
+      <td>3.31</td>
+      <td>3.29</td>
+      <td>9.00</td>
+      <td>95.00</td>
+      <td>5200.00</td>
+      <td>24.00</td>
+      <td>30.00</td>
+      <td>10295.00</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>2.00</td>
+      <td>150.00</td>
+      <td>102.40</td>
+      <td>183.10</td>
+      <td>66.90</td>
+      <td>55.50</td>
+      <td>2935.00</td>
+      <td>4.00</td>
+      <td>141.00</td>
+      <td>3.59</td>
+      <td>3.41</td>
+      <td>9.40</td>
+      <td>116.00</td>
+      <td>5500.00</td>
+      <td>30.00</td>
+      <td>34.00</td>
+      <td>16500.00</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>3.00</td>
+      <td>256.00</td>
+      <td>120.90</td>
+      <td>208.10</td>
+      <td>72.30</td>
+      <td>59.80</td>
+      <td>4066.00</td>
+      <td>12.00</td>
+      <td>326.00</td>
+      <td>3.94</td>
+      <td>4.17</td>
+      <td>23.00</td>
+      <td>288.00</td>
+      <td>6600.00</td>
+      <td>49.00</td>
+      <td>54.00</td>
+      <td>45400.00</td>
+    </tr>
+  </tbody>
+</table>
+<p>Цена: среднее (NumPy) = <strong>13207.13</strong>, стандартное отклонение = <strong>7927.27</strong>.</p>
+<p>После удаления пропусков в целевой переменной и признаках: <strong>160</strong> строк.</p>
+</div>
+<div class="section">
+<h2>2. Визуализация данных и зависимости между переменными</h2>
+<p><strong>Распределения числовых переменных:</strong></p>
+<figure class="figure"><img src="figures/distributions.png" alt="distributions.png" loading="lazy"/><figcaption>distributions.png</figcaption></figure>
+<p><strong>Распределение целевой переменной (price):</strong></p>
+<figure class="figure"><img src="figures/price_dist.png" alt="price_dist.png" loading="lazy"/><figcaption>price_dist.png</figcaption></figure>
+<p><strong>Тепловая карта корреляции:</strong></p>
+<figure class="figure"><img src="figures/correlation_heatmap.png" alt="correlation_heatmap.png" loading="lazy"/><figcaption>correlation_heatmap.png</figcaption></figure>
+<p><strong>Графики парной корреляции (scatter) с ценой:</strong></p>
+<figure class="figure"><img src="figures/scatter_price.png" alt="scatter_price.png" loading="lazy"/><figcaption>scatter_price.png</figcaption></figure>
+<p><strong>Переменные с наибольшей абсолютной корреляцией с price (кандидаты для линейной регрессии):</strong> curb-weight, width, engine-size, length, horsepower, wheel-base.</p>
+</div>
+<div class="section">
+<h2>3. Разделение данных и модель линейной регрессии</h2>
+<p>Обучающая выборка: <strong>128</strong> объектов, тестовая: <strong>32</strong> (80% / 20%).</p>
+<p>Модель: <code>LinearRegression</code> (Scikit-learn), обучена на масштабированных признаках.</p>
+<p><strong>Метрики на тестовой выборке:</strong><br>RMSE = <strong>2342.05</strong><br>MAE = <strong>1857.26</strong><br>R² = <strong>0.5783</strong></p>
+</div>
+<div class="section">
+<h2>4. Визуализация результатов прогнозирования</h2>
+<p><strong>Сравнение предсказанных и истинных значений:</strong></p>
+<figure class="figure"><img src="figures/predictions.png" alt="predictions.png" loading="lazy"/><figcaption>predictions.png</figcaption></figure>
+<p><strong>График остатков:</strong></p>
+<figure class="figure"><img src="figures/residuals.png" alt="residuals.png" loading="lazy"/><figcaption>residuals.png</figcaption></figure>
+</div>
+<div class="section">
+<h2>5. Выводы</h2>
+<p>На основе датасета UCI Automobile выполнено: первичный анализ структуры и пропусков, статистический разбор, визуализация распределений и корреляций. Выделены числовые признаки с высокой корреляцией с ценой. Линейная регрессия обучена на 80% данных и протестирована на 20%. Качество: R² = 0.5783, RMSE = 2342.05, MAE = 1857.26. Линейная модель даёт приемлемую базовую оценку для прогнозирования цен; для улучшения можно рассмотреть добавление категориальных признаков (марка, тип кузова и т.д.) и более сложные модели.</p>
+</div>
+
+<footer class="page-footer">
+  <p>Сформировано: <code>car_price_analysis.py</code>. Графики в каталоге <code>figures/</code>.</p>
+</footer>
+</main>
+</body>
+</html>

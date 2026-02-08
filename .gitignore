@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+
+# Matplotlib
+.mplconfig/
+
+# Отчёт в одном файле (base64) — большой размер, не обязателен в репозитории
+report_car_price_standalone.html
+
+# Локальная копия датасета (если скачивали вручную)
+imports-85.csv
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
